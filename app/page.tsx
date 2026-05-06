@@ -56,7 +56,7 @@ import MobileLogo from '@/lib/images/mobile-logo.png'
    CONFIG — replace with real values
 ───────────────────────────────────────────── */
 
-const TYPEFORM_URL = 'https://your-typeform-url.com'
+const TYPEFORM_URL = 'https://form.typeform.com/to/fhaGD0SJ'
 
 /* ─────────────────────────────────────────────
    DESIGN TOKENS
@@ -226,11 +226,11 @@ function FadeUp({
    SHARED: SECTION LABEL
 ───────────────────────────────────────────── */
 
-const Label = ({ children }: { children: any[] }) => (
+const Label = ({ children }: { children: React.ReactNode }) => (
   <p style={{
     fontSize: 12,
     fontWeight: 700,
-    color: C.teal,
+    color: C.teal, // Ensure C.teal is imported or defined
     letterSpacing: '0.14em',
     textTransform: 'uppercase',
     marginBottom: 12,
