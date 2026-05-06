@@ -1,841 +1,1207 @@
 'use client'
 
-import React, { useState } from 'react';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+/**
+ * EasyWebTech — Landing Page
+ * ─────────────────────────────────────────────────────────────
+ * Stack: Next.js (App Router) · Framer Motion · Lucide React
+ *
+ * SETUP (do once in your project):
+ *
+ * 1. Install dependencies:
+ *    npm install framer-motion lucide-react
+ *
+ * 2. Add Outfit font to your app/layout.js:
+ *    import { Outfit } from 'next/font/google'
+ *    const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit' })
+ *    <body className={outfit.variable}>...</body>
+ *
+ * 3. Add to your global CSS (globals.css):
+ *    * { font-family: var(--font-outfit, 'Outfit', sans-serif); }
+ *
+ * 4. Drop your logo files into /public:
+ *    /public/logo-desktop.png  (300×110px)
+ *    /public/logo-mobile.png   (230×250px)
+ *
+ * 5. Replace TYPEFORM_URL below with your real Typeform link.
+ * ─────────────────────────────────────────────────────────────
+ */
+
+import { useState, useRef, ReactNode, CSSProperties, AnchorHTMLAttributes } from 'react'
+import { motion, useInView, AnimatePresence } from 'framer-motion'
+import Image from 'next/image'
 import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/components/ui/accordion'
-import { motion } from 'framer-motion';
-import { CheckCircle, FileText, BarChart3, Send, Zap, Shield, File, Receipt, Wallet, LockIcon, Plus, Calendar, Calendar1, Calendar1Icon, CalendarCheck } from 'lucide-react';
-import { GiMapleLeaf } from 'react-icons/gi'
+  Code2,
+  Search,
+  Wrench,
+  Shield,
+  ChevronDown,
+  ArrowRight,
+  Globe,
+  Clock,
+  MessageCircle,
+  Menu,
+  X,
+  Play,
+  Lock,
+  Smartphone,
+  CheckCircle2,
+} from 'lucide-react'
 
-import { containerVariants, itemVariants } from '@/lib/motion-presets';
-import { HowItWorksSection } from '@/components/landing-page/how-it-works';
-import NavigationBar from '@/components/landing-page/nav-bar';
-import { CommonFooter } from '@/components/landing-page/common-footer';
+import ConceptGallery from '@/components/landing-page/concept-gallery'
 
-import Link from 'next/link';
+import DesktopLogo from '@/lib/images/desktop-logo.png'
+import MobileLogo from '@/lib/images/mobile-logo.png'
 
-export default function InglewoodTaxLanding() {
-  const [openFAQ, setOpenFAQ] = useState(null);
-  const [activeNav, setActiveNav] = useState('home');
+/* ─────────────────────────────────────────────
+   CONFIG — replace with real values
+───────────────────────────────────────────── */
 
-  const paperShuffleVariants = {
-    animate: {
-      y: [-10, 10, -5, 8, -8, 5, -10],
-      rotate: [-5, 8, -3, 6, -4, 3, -5],
-      transition: {
-        duration: 4,
-        ease: "easeInOut",
-        repeat: Infinity,
-      },
-    },
-  } as const;
+const TYPEFORM_URL = 'https://your-typeform-url.com'
 
-  const paperIcons = [
-    { Icon: FileText, color: 'text-blue-500', delay: 0 },
-    { Icon: Receipt, color: 'text-emerald-500', delay: 0.2 },
-    { Icon: File, color: 'text-blue-400', delay: 0.4 },
-    { Icon: Wallet, color: 'text-emerald-400', delay: 0.6 },
-  ];
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS
+───────────────────────────────────────────── */
 
-  const steps = [
-    {
-      number: 1,
-      title: "Send Us Your Papers",
-      description: "Drop your documents into our secure upload — takes about 5 minutes",
-      icon: FileText,
-      details: ["T4 slips", "Investment statements", "Receipts you want to claim", "Any other income"]
-    },
-    {
-      number: 2,
-      title: "We Go Through Everything",
-      description: "Our team reviews your info, catches anything off, and looks for savings you might have missed",
-      icon: Shield,
-      details: ["Full review of your documents", "We flag any missing pieces", "We find deductions that apply to you", "We double check the numbers"]
-    },
-    {
-      number: 3,
-      title: "We Find You the Most Money Back",
-      description: "We make sure every deduction and credit that applies to you gets used",
-      icon: BarChart3,
-      details: ["Every eligible deduction claimed", "Credits you qualify for", "Nothing left on the table", "Clear summary of your return"]
-    },
-    {
-      number: 4,
-      title: "Filed and Done",
-      description: "We send your return to the CRA electronically and let you know once it's in",
-      icon: Send,
-      details: ["EFILE submission to CRA", "Confirmation sent to you", "Your documents saved securely", "Refund on its way"]
-    },
-  ];
+const C = {
+  navy: '#1A3A8F',
+  navyDark: '#0F1F4A',
+  teal: '#00A896',
+  green: '#5DD63C',
+  greenDark: '#2A7A1A',
+  text: '#0F1F4A',
+  muted: '#4A5578',
+  subtle: '#5A6580',
+  border: 'rgba(26,58,143,0.1)',
+  bgSoft: '#F7F9FF',
+  bgBlue: '#EDF3FF',
+}
+
+const grad = {
+  primary: `linear-gradient(135deg, ${C.navy} 0%, ${C.teal} 100%)`,
+  hero: `linear-gradient(160deg, ${C.bgSoft} 0%, ${C.bgBlue} 50%, #F0FFF8 100%)`,
+  dark: `linear-gradient(160deg, ${C.navyDark} 0%, ${C.navy} 60%, ${C.teal} 100%)`,
+  soft: `linear-gradient(160deg, ${C.bgSoft} 0%, ${C.bgBlue} 100%)`,
+  card: `linear-gradient(135deg, ${C.bgSoft} 0%, #fff 100%)`,
+}
+
+/* ─────────────────────────────────────────────
+   DATA
+───────────────────────────────────────────── */
+
+const features = [
+  {
+    icon: Code2,
+    title: 'Hand-Coded & Custom',
+    body: 'No drag-and-drop builders. No cookie-cutter templates. Your site is written in clean code — fast, flexible, and 100% yours.',
+  },
+  {
+    icon: Search,
+    title: 'SEO Built In From Day One',
+    body: "We ship every site with a sitemap.xml, proper meta tags, schema markup, and clean heading structure. The stuff most agencies quietly skip.",
+  },
+  {
+    icon: Smartphone,
+    title: 'Works on Every Device',
+    body: 'Phones, tablets, laptops — your site will look sharp and load fast on all of them. No exceptions.',
+  },
+  {
+    icon: Wrench,
+    title: 'Monthly Maintenance',
+    body: 'Need to update your copy, swap a photo, or fix a section? We handle it. Hosting is included in your monthly plan.',
+  },
+]
+
+const steps = [
+  {
+    number: '01',
+    title: 'Apply in 2 Minutes',
+    body: "Fill out our short Typeform. We'll review it and get back to you within 1 business day.",
+  },
+  {
+    number: '02',
+    title: 'We Build Your Site',
+    body: 'Our team gets to work. We use smart AI tools to move fast, but every decision is reviewed by a real human.',
+  },
+  {
+    number: '03',
+    title: 'You Love It — Then Pay',
+    body: "You review the finished site. If you're happy with what we built — you pay. That's the whole deal.",
+  },
+]
+
+const faqs = [
+  {
+    q: 'Do I pay anything upfront?',
+    a: "Not a single dollar. We build your entire website first. You look it over. If you love it — you pay the full amount at that point. No deposits, no commitments, no risk. This guarantee is exclusive to our 5 pilot clients.",
+  },
+  {
+    q: 'Who owns the website when it\'s done?',
+    a: "You do — 100%. Every line of code and every file belongs to you. You can take it to any other provider, or cut ties with us completely after delivery. No lock-in, ever.",
+  },
+  {
+    q: 'What does the monthly maintenance cover?',
+    a: "Your $50/month covers hosting and labour. That means copywriting updates, content swaps, and small design tweaks are all handled by our team — usually within a few hours to one business day.",
+  },
+  {
+    q: 'Is hosting included?',
+    a: "Yes. Hosting is built into your monthly plan. You won't be getting separate invoices from a hosting company. If your domain carries an unusually high renewal cost, we'll let you know upfront — no surprises.",
+  },
+  {
+    q: 'How long will it take?',
+    a: "Once your demo is ready, we'll spend roughly two weeks going back and forth with you — reviewing, refining, and making changes until it's exactly right. You'll always know where things stand.",
+  },
+  {
+    q: 'What if I need changes after launch?',
+    a: "Message us on WhatsApp. A real team member responds, and most changes are done within a few hours to one business day. No ticketing systems, no waiting rooms.",
+  },
+  {
+    q: 'Is this actually custom, or is it a template?',
+    a: "Fully custom. We use AI tools to work faster behind the scenes, but every site is built from scratch and checked by a real person to make sure it fits your brand — not someone else's.",
+  },
+  {
+    q: 'What does "SEO-ready" actually mean?',
+    a: "It means your site ships with a sitemap.xml, proper meta titles and descriptions, semantic HTML, correct heading structure, and schema markup. These are the basics most agencies skip — but they're exactly what Google uses to rank your site.",
+  },
+  {
+    q: 'What do I need to provide?',
+    a: "Your logo, brand colours if you have them, any photos you want on the site, and your written content — your services, your story, contact details, that sort of thing. Don't have everything yet? Reach out and we'll figure it out together.",
+  },
+  {
+    q: 'Will my site work on phones and tablets?',
+    a: "Yes, without exception. Every site we build is fully responsive and tested across all screen sizes before it goes live.",
+  },
+]
+
+/* ─────────────────────────────────────────────
+   SHARED: DOT GRID BACKGROUND
+───────────────────────────────────────────── */
+
+const DotGrid = ({ opacity = 0.06, color = C.navy }) => (
+  <div
+    aria-hidden
+    style={{
+      position: 'absolute',
+      inset: 0,
+      backgroundImage: `radial-gradient(circle, ${color.replace(')', `,${opacity})`).replace('rgb', 'rgba')} 1px, transparent 1px)`,
+      backgroundSize: '32px 32px',
+      pointerEvents: 'none',
+    }}
+  />
+)
+
+/* ─────────────────────────────────────────────
+   SHARED: FADE-UP ON SCROLL
+───────────────────────────────────────────── */
+
+interface FadeUpProps {
+  children: React.ReactNode;
+  delay?: number;
+  style?: CSSProperties;
+  className?: string;
+}
+
+function FadeUp({
+  children,
+  delay = 0,
+  style = {},
+  className = ''
+}: FadeUpProps) {
+  const ref = useRef(null)
+  const inView = useInView(ref, { once: true, margin: '-80px' })
+  return (
+    <motion.div
+      ref={ref}
+      className={className}
+      style={style}
+      initial={{ opacity: 0, y: 32 }}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SHARED: SECTION LABEL
+───────────────────────────────────────────── */
+
+const Label = ({ children }: { children: any[] }) => (
+  <p style={{
+    fontSize: 12,
+    fontWeight: 700,
+    color: C.teal,
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    marginBottom: 12,
+  }}>
+    {children}
+  </p>
+)
+
+/* ─────────────────────────────────────────────
+   SHARED: SPOT BADGE
+───────────────────────────────────────────── */
+
+const SpotBadge = () => (
+  <div style={{
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    background: 'rgba(93,214,60,0.12)',
+    border: `1px solid rgba(93,214,60,0.35)`,
+    borderRadius: 100,
+    padding: '6px 16px',
+    marginBottom: 24,
+  }}>
+    <span style={{
+      width: 8, height: 8, borderRadius: '50%',
+      background: C.green,
+      display: 'inline-block',
+      boxShadow: `0 0 0 3px rgba(93,214,60,0.25)`,
+    }} />
+    <span style={{ fontSize: 13, fontWeight: 600, color: C.greenDark }}>
+      Only 5 Pilot Spots Available
+    </span>
+  </div>
+)
+
+/* ─────────────────────────────────────────────
+   SHARED: PRIMARY BUTTON
+───────────────────────────────────────────── */
+
+interface PrimaryBtnProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+  children: ReactNode;
+  large?: boolean;
+}
+
+const PrimaryBtn = ({ href, children, large = false, ...props }: PrimaryBtnProps) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      background: grad.primary,
+      color: '#fff',
+      padding: large ? '18px 40px' : '14px 28px',
+      borderRadius: 10,
+      fontWeight: 700,
+      fontSize: large ? 17 : 15,
+      textDecoration: 'none',
+      boxShadow: `0 8px 32px rgba(26,58,143,0.28)`,
+      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+    }}
+    onMouseEnter={e => {
+      e.currentTarget.style.transform = 'translateY(-2px)'
+      e.currentTarget.style.boxShadow = '0 14px 44px rgba(26,58,143,0.38)'
+    }}
+    onMouseLeave={e => {
+      e.currentTarget.style.transform = 'translateY(0)'
+      e.currentTarget.style.boxShadow = '0 8px 32px rgba(26,58,143,0.28)'
+    }}
+  >
+    {children}
+  </a>
+)
+
+/* ─────────────────────────────────────────────
+   NAVBAR
+───────────────────────────────────────────── */
+
+function Navbar() {
+  const [open, setOpen] = useState(false)
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-emerald-50">
-      {/* Hero Section */}
-      <section className="relative h-screen flex items-center justify-center px-4 overflow-hidden bg-cover bg-center bg-no-repeat" style={{ backgroundImage: 'linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(240, 253, 250, 0.85)), var(--bg-image)', backgroundSize: 'cover', backgroundPosition: 'center' } as React.CSSProperties}>
-        {/* Navigation */}
-        <NavigationBar />
+    <nav style={{
+      position: 'sticky',
+      top: 0,
+      zIndex: 50,
+      backdropFilter: 'blur(18px)',
+      WebkitBackdropFilter: 'blur(18px)',
+      backgroundColor: 'rgba(255,255,255,0.88)',
+      borderBottom: `1px solid ${C.border}`,
+    }}>
+      <div style={{
+        maxWidth: 1200,
+        margin: '0 auto',
+        padding: '0 24px',
+        height: 72,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}>
 
-        {/* Paper Shuffling Animation */}
-        <div className="absolute top-32 right-12 w-40 h-40 opacity-20 pointer-events-none" aria-hidden="true">
-          {paperIcons.map(({ Icon, color, delay }, idx) => (
-            <motion.div
-              key={idx}
-              className="absolute"
-              style={{
-                left: `${idx * 8}px`,
-                top: `${idx * 8}px`,
-              }}
-              variants={paperShuffleVariants as any}
-              animate="animate"
-              transition={{ delay }}
-            >
-              <div className={`${color} p-6 bg-white rounded-lg shadow-lg`}>
-                <Icon size={48} strokeWidth={1.5} />
+        {/* ── Desktop logo (300×110) ── */}
+        <div className="hidden md:block">
+          <Image
+            src={DesktopLogo}
+            alt="EasyWebTech"
+            width={300}
+            height={110}
+            priority
+            style={{ height: 54, width: 'auto', objectFit: 'contain' }}
+          />
+        </div>
+
+        {/* ── Mobile logo (230×250) ── */}
+        <div className="block md:hidden">
+          <Image
+            src={MobileLogo}
+            alt="EasyWebTech"
+            width={230}
+            height={250}
+            priority
+            style={{ height: 54, width: 'auto', objectFit: 'contain' }}
+          />
+        </div>
+
+        {/* ── Desktop CTA ── */}
+        <div className="hidden md:block">
+          <PrimaryBtn href={TYPEFORM_URL}>
+            Apply for a Pilot Spot <ArrowRight size={16} />
+          </PrimaryBtn>
+        </div>
+
+        {/* ── Mobile hamburger ── */}
+        <button
+          className="block md:hidden"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle navigation"
+          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}
+        >
+          {open
+            ? <X size={24} color={C.navy} />
+            : <Menu size={24} color={C.navy} />}
+        </button>
+      </div>
+
+      {/* ── Mobile drawer ── */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            style={{
+              overflow: 'hidden',
+              borderTop: `1px solid ${C.border}`,
+              background: 'rgba(255,255,255,0.98)',
+            }}
+          >
+            <div style={{ padding: '20px 24px' }}>
+              <a
+                href={TYPEFORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  background: grad.primary,
+                  color: '#fff',
+                  padding: '14px 24px',
+                  borderRadius: 10,
+                  fontWeight: 700,
+                  fontSize: 15,
+                  textDecoration: 'none',
+                }}
+              >
+                Apply for a Pilot Spot <ArrowRight size={16} />
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </nav>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 1 — HERO
+───────────────────────────────────────────── */
+
+function Hero() {
+  return (
+    <section style={{
+      background: grad.hero,
+      padding: '96px 24px 88px',
+      position: 'relative',
+      overflow: 'hidden',
+    }}>
+      <DotGrid />
+
+      {/* Ambient orbs */}
+      {[
+        { top: -120, right: -120, size: 520, color: C.teal, opacity: 0.10 },
+        { bottom: -160, left: -120, size: 440, color: C.green, opacity: 0.09 },
+      ].map(({ top, right, bottom, left, size, color, opacity }, i) => (
+        <div key={i} aria-hidden style={{
+          position: 'absolute',
+          top, right, bottom, left,
+          width: size, height: size,
+          borderRadius: '50%',
+          background: `radial-gradient(circle, ${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')} 0%, transparent 70%)`,
+          pointerEvents: 'none',
+        }} />
+      ))}
+
+      <div style={{ maxWidth: 800, margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+
+        <motion.div
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <SpotBadge />
+        </motion.div>
+
+        <motion.h1
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            fontSize: 'clamp(36px, 6.5vw, 74px)',
+            fontWeight: 800,
+            lineHeight: 1.08,
+            color: C.text,
+            marginBottom: 24,
+            letterSpacing: '-0.025em',
+          }}
+        >
+          A Website Built for You.{' '}
+          <span style={{
+            background: `linear-gradient(135deg, ${C.navy} 0%, ${C.teal} 50%, ${C.green} 100%)`,
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+          }}>
+            You Pay When You Love It.
+          </span>
+        </motion.h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            fontSize: 'clamp(17px, 2.5vw, 21px)',
+            color: C.muted,
+            lineHeight: 1.68,
+            maxWidth: 620,
+            margin: '0 auto 40px',
+          }}
+        >
+          We hand-code your entire website — with SEO built in from day one.
+          See the finished product first. No deposits. No pressure.
+          Only pay when you're happy.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}
+        >
+          <PrimaryBtn href={TYPEFORM_URL} large>
+            Apply for a Pilot Spot <ArrowRight size={19} />
+          </PrimaryBtn>
+
+          <a
+            href="#pricing"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              background: 'rgba(255,255,255,0.9)',
+              color: C.navy,
+              padding: '18px 32px',
+              borderRadius: 10,
+              fontWeight: 600,
+              fontSize: 16,
+              textDecoration: 'none',
+              border: `1px solid rgba(26,58,143,0.18)`,
+              transition: 'background 0.2s',
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = '#fff'}
+            onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.9)'}
+          >
+            See Pricing
+          </a>
+        </motion.div>
+
+        {/* Trust pills */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.5 }}
+          style={{
+            marginTop: 48,
+            display: 'flex',
+            gap: 20,
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          {[
+            'No upfront payment',
+            'Custom-coded site',
+            'SEO built in',
+            '1 business day response',
+          ].map(item => (
+            <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <CheckCircle2 size={14} color={C.teal} />
+              <span style={{ fontSize: 13, color: C.muted, fontWeight: 500 }}>{item}</span>
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 2 — WHAT YOU GET
+───────────────────────────────────────────── */
+
+function WhatYouGet() {
+  return (
+    <section style={{ padding: '96px 24px', background: '#fff' }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+
+        <FadeUp style={{ textAlign: 'center', marginBottom: 64 }}>
+          <Label>What's Included</Label>
+          <h2 style={{
+            fontSize: 'clamp(28px, 4vw, 50px)',
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: '-0.022em',
+            lineHeight: 1.15,
+          }}>
+            Everything your site needs.
+            <br />Nothing you don't.
+          </h2>
+        </FadeUp>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: 24,
+        }}>
+          {features.map((f, i) => (
+            <FadeUp key={f.title} delay={i * 0.1}>
+              <div
+                style={{
+                  padding: '32px 28px',
+                  borderRadius: 16,
+                  border: `1px solid ${C.border}`,
+                  background: grad.card,
+                  height: '100%',
+                  transition: 'transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease',
+                  cursor: 'default',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.transform = 'translateY(-5px)'
+                  e.currentTarget.style.boxShadow = '0 16px 48px rgba(26,58,143,0.1)'
+                  e.currentTarget.style.borderColor = `rgba(0,168,150,0.35)`
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.transform = 'translateY(0)'
+                  e.currentTarget.style.boxShadow = 'none'
+                  e.currentTarget.style.borderColor = C.border
+                }}
+              >
+                <div style={{
+                  width: 50, height: 50, borderRadius: 13,
+                  background: `linear-gradient(135deg, rgba(26,58,143,0.1), rgba(0,168,150,0.1))`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  marginBottom: 20,
+                }}>
+                  <f.icon size={22} color={C.navy} />
+                </div>
+                <h3 style={{ fontSize: 18, fontWeight: 700, color: C.text, marginBottom: 10 }}>
+                  {f.title}
+                </h3>
+                <p style={{ fontSize: 15, color: C.subtle, lineHeight: 1.68 }}>
+                  {f.body}
+                </p>
               </div>
-            </motion.div>
+            </FadeUp>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
 
-        <motion.div
-          className="relative z-10 text-center max-w-4xl"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          <motion.div variants={itemVariants as any} className="mb-6 flex gap-5 lg:flex-row justify-center flex-wrap">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-100 border border-sky-400">
-              <CalendarCheck className="w-4 h-4 text-sky-600" />
-              <span className="text-sky-700 text-sm font-semibold">Open 7 Days A Week</span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-100 border border-red-400">
-              <GiMapleLeaf className="w-4 h-4 text-red-600" />
-              <span className="text-red-700 text-sm font-semibold">Edmonton Based</span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-100 border border-emerald-400">
-              <Zap className="w-4 h-4 text-emerald-600" />
-              <span className="text-emerald-700 text-sm font-semibold">Done Quick & Easy</span>
-            </div>
-          </motion.div>
+/* ─────────────────────────────────────────────
+   SECTION 3 — PRICING
+───────────────────────────────────────────── */
 
-          <motion.h1
-            variants={itemVariants as any}
-            className="text-6xl md:text-7xl font-bold text-gray-900 mb-6 leading-tight"
-          >
-            Get every dollar you're owed.
-            <span className="bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent"> We handle the rest.</span>
-          </motion.h1>
+function Pricing() {
+  const checkItems = {
+    regular: [
+      'Custom-coded website',
+      'SEO fundamentals included',
+      'Mobile responsive',
+      'Monthly maintenance',
+    ],
+    pilot: [
+      'Custom-coded website',
+      'SEO fundamentals included',
+      'Mobile responsive',
+      'Monthly maintenance + hosting',
+      'Zero upfront payment',
+      'Build first — pay when you love it',
+    ],
+  }
 
-          <motion.p
-            variants={itemVariants as any}
-            className="text-xl text-gray-700 mb-8 max-w-2xl mx-auto leading-relaxed"
-          >
-            We look at every deduction, get your return filed fast, and keep it simple the whole way through. You just send us your papers — we do the rest 😌
-          </motion.p>
+  return (
+    <section id="pricing" style={{ padding: '96px 24px', background: grad.soft }}>
+      <div style={{ maxWidth: 900, margin: '0 auto' }}>
 
-          <motion.div variants={itemVariants as any} className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href='#pricing'
-            >
-              <button className="cursor-pointer px-8 py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-emerald-300/50 transition transform hover:scale-101">
-                Start Your Return
-              </button>
-            </Link>
-            <Link
-              href='#team'
-            >
-              <button className="cursor-pointer px-8 py-4 border-2 border-blue-500 text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition">
-                Learn More
-              </button>
-            </Link>
-          </motion.div>
-
-          {/* Trust indicators */}
-          <motion.div
-            variants={itemVariants as any}
-            className="mt-12 flex flex-col sm:flex-row justify-center gap-8 text-gray-600 text-sm"
-          >
-            <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-              <span className="font-medium">EFILE Certified</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-              <span className="font-medium">100% Secure</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-              <span className="font-medium">Fast Turnaround</span>
-            </div>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Our Team Section */}
-      <section id="team" className="relative py-24 px-4 bg-gradient-to-b from-white via-blue-50 to-emerald-50">
-        <motion.div
-          className="max-w-6xl mx-auto"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-16">
-            <motion.div variants={itemVariants as any} className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4">
-              OUR TEAM
-            </motion.div>
-            <motion.h2 variants={itemVariants as any} className="text-5xl font-bold text-gray-900 mb-4">
-              Meet the people behind your return
-            </motion.h2>
-            <motion.p variants={itemVariants as any} className="text-gray-600 text-lg max-w-2xl mx-auto">
-              A small, local team that actually knows your name — and works hard to get you every dollar back.
-            </motion.p>
-          </div>
-
-          {/* Team Members */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto">
-            {/* Betty Juan */}
-            <motion.article
-              variants={itemVariants as any}
-              className="rounded-2xl overflow-hidden bg-white shadow-lg border border-gray-200 hover:shadow-xl transition"
-              whileHover={{ y: -8 }}
-            >
-              <div className="h-64 bg-gradient-to-br from-emerald-400 to-blue-400 flex items-center justify-center">
-                <div className="w-40 h-40 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-6xl font-bold text-white">BJ</div>
-                  </div>
-                </div>
-              </div>
-              <div className="p-8">
-                <h3 className="text-2xl font-bold text-gray-900 mb-1">Betty Juan</h3>
-                <p className="text-emerald-600 font-semibold mb-4">Lead Tax Specialist</p>
-                <p className="text-gray-600 mb-4">
-                  Betty has been helping Edmonton families with their taxes for years. She started by keeping her own family's finances on track, and now brings that same care and attention to every client she works with. She makes the whole process feel easy.
-                </p>
-                <div className="flex gap-2 pt-4 border-t border-gray-200">
-                  <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-sm font-medium">Community-Trusted</span>
-                  <span className="inline-block px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium">Family-Focused</span>
-                </div>
-              </div>
-            </motion.article>
-
-            {/* Noel Ramadan */}
-            <motion.article
-              variants={itemVariants as any}
-              className="rounded-2xl overflow-hidden bg-white shadow-lg border border-gray-200 hover:shadow-xl transition"
-              whileHover={{ y: -8 }}
-            >
-              <div className="h-64 bg-gradient-to-br from-emerald-400 to-blue-400 flex items-center justify-center">
-                <div className="w-40 h-40 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-6xl font-bold text-white">NR</div>
-                  </div>
-                </div>
-              </div>
-              <div className="p-8">
-                <h3 className="text-2xl font-bold text-gray-900 mb-1">Noel Ramadan</h3>
-                <p className="text-blue-600 font-semibold mb-4">Tax Associate</p>
-                <p className="text-gray-600 mb-4">
-                  Noel brings fresh energy and a sharp eye to every return he works on. He takes the time to understand each client's situation and makes sure nothing gets missed. If you have questions, Noel's the kind of person who will actually explain things clearly.
-                </p>
-                <div className="flex gap-2 pt-4 border-t border-gray-200">
-                  <span className="inline-block px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium">Detail-Oriented</span>
-                  <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-sm font-medium">Client Support</span>
-                </div>
-              </div>
-            </motion.article>
-          </div>
-
-          {/* Trust Statement */}
-          <motion.div
-            variants={itemVariants as any}
-            className="mt-16 p-8 rounded-2xl bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-200"
-          >
-            <p className="text-center text-gray-700 text-lg">
-              "We're a small local team and we take that seriously. Every return gets our full attention — because to us, it's not just a file, it's someone's hard-earned money."
-            </p>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* How It Works Section */}
-      <HowItWorksSection />
-
-      {/* Security & Trust Section */}
-      <section className="relative py-24 px-4 bg-gradient-to-r from-emerald-50 to-blue-50">
-        <motion.div
-          className="max-w-6xl mx-auto"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-16">
-            <motion.div variants={itemVariants as any} className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4">
-              YOUR DATA IS SAFE
-            </motion.div>
-            <motion.h2 variants={itemVariants as any} className="text-5xl font-bold text-gray-900 mb-4">
-              Security You Can Trust
-            </motion.h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <motion.div variants={itemVariants as any} className="rounded-2xl p-8 bg-white border border-gray-200 text-center">
-              <GiMapleLeaf className="w-12 h-12 text-red-600 mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-gray-900 mb-2">CRA Compliant</h3>
-              <p className="text-gray-600">We follow all Canada Revenue Agency rules and regulations</p>
-            </motion.div>
-
-            <motion.div variants={itemVariants as any} className="rounded-2xl p-8 bg-white border border-gray-200 text-center">
-              <LockIcon className="w-12 h-12 text-emerald-600 mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Privacy Protected</h3>
-              <p className="text-gray-600">Your information is never shared with third parties</p>
-            </motion.div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Testimonials Section */}
-      <section className="relative py-24 px-4 bg-gradient-to-b from-white via-emerald-50 to-blue-50">
-        <motion.div
-          className="max-w-6xl mx-auto"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-16">
-            <motion.div variants={itemVariants as any} className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4">
-              Our Track Record
-            </motion.div>
-            <motion.h2 variants={itemVariants as any} className="text-5xl font-bold text-gray-900 mb-4">
-              Every client. Every return. Done right.
-            </motion.h2>
-            <motion.p variants={itemVariants as any} className="text-gray-600 text-lg max-w-2xl mx-auto">
-              We're a growing local service, and we're proud that every client we've worked with has been satisfied with their experience — and their results.
-            </motion.p>
-          </div>
-
-          {/* Honest satisfaction statement */}
-          <motion.div
-            variants={itemVariants as any}
-            className="max-w-2xl mx-auto mb-16 rounded-2xl p-8 bg-white border border-gray-200 shadow-lg border-l-4 border-l-emerald-500"
-          >
-            <p className="text-gray-700 text-lg leading-relaxed">
-              We don't have a wall of reviews we're proud enough to brag about yet — we're still growing. What we can tell you is that every person we've helped has walked away happy with the work we did for them. We'd love for you to be next.
-            </p>
-            <p className="mt-4 text-emerald-600 font-medium text-sm">Inglewood Tax · Edmonton, AB</p>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div
-            variants={itemVariants as any}
-            className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-center"
-          >
-            <div className="p-6 rounded-xl bg-gradient-to-br from-emerald-100 to-emerald-50 border border-emerald-200">
-              <p className="text-4xl font-bold text-emerald-600 mb-2">Local</p>
-              <p className="text-gray-700 font-medium">Edmonton based, not a call centre</p>
-            </div>
-            <div className="p-6 rounded-xl bg-gradient-to-br from-blue-100 to-blue-50 border border-blue-200">
-              <p className="text-4xl font-bold text-blue-600 mb-2">Fast</p>
-              <p className="text-gray-700 font-medium">Most returns filed within 48 hours</p>
-            </div>
-            <div className="p-6 rounded-xl bg-gradient-to-br from-emerald-100 to-blue-50 border border-emerald-200">
-              <p className="text-4xl font-bold text-emerald-600 mb-2">Thorough</p>
-              <p className="text-gray-700 font-medium">We check every deduction, every time</p>
-            </div>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Comparison Section */}
-      <section className="relative py-24 px-4 bg-gradient-to-b from-white to-gray-50">
-        <motion.div
-          className="max-w-6xl mx-auto"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-16">
-            <motion.div
-              variants={itemVariants as any}
-              className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4"
-            >
-              WHY CHOOSE US
-            </motion.div>
-            <motion.h2
-              variants={itemVariants as any}
-              className="text-5xl font-bold text-gray-900 mb-4"
-            >
-              DIY vs. Inglewood Tax
-            </motion.h2>
-            <motion.p
-              variants={itemVariants as any}
-              className="text-gray-600 text-lg max-w-2xl mx-auto"
-            >
-              You can DIY with tax software, or you can hand everything to us and know it was done right. Here’s what that really looks like side‑by‑side.
-            </motion.p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b-2 border-emerald-200">
-                  <th className="text-left py-4 px-6 text-gray-900 font-bold">
-                    Feature
-                  </th>
-                  <th className="text-center py-4 px-6 text-gray-700 font-semibold">
-                    DIY (Tax Software)
-                  </th>
-                  <th className="text-center py-4 px-6 text-gray-700 font-semibold">
-                    Inglewood Tax
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-gray-200">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Time it takes you
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    2–4+ hours of your own time
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    ~5 minutes to upload, we do the rest
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Who is doing the thinking
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    You follow software prompts and hope you answered correctly
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    A trained preparer reviews your full situation
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Deductions & credits
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    Only what you know to look for
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    We proactively look for every deduction that applies
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Handling messy records
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    You manually enter and organize everything yourself
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    We sort, organize, and clean up your paperwork for you
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Expert support
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    Limited help, usually via generic FAQs or chatbots
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    Real humans who can explain things in plain English
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    CRA audit or review
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    You respond on your own to every CRA letter
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    We help prepare responses and explain what CRA wants
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Risk of missing something important
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    Higher — easy to misread questions or skip forms
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    Lower — every file is reviewed before it’s filed
-                  </td>
-                </tr>
-
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Stress level
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    😬 Second‑guessing every screen and number
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    😌 Upload, approve, and get on with your life
-                  </td>
-                </tr>
-
-                <tr>
-                  <td className="py-4 px-6 text-gray-900 font-medium">
-                    Who it’s best for
-                  </td>
-                  <td className="text-center py-4 px-6 text-slate-900">
-                    Very simple returns and people who like doing it themselves
-                  </td>
-                  <td className="text-center py-4 px-6 text-emerald-600 font-bold">
-                    Anyone who wants it done right, with minimal time and hassle
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </motion.div>
-      </section>
-
-
-      {/* Pricing Section */}
-      <section id="pricing" className="relative py-24 px-4 bg-gradient-to-b from-white to-gray-50">
-        <motion.div
-          className="max-w-6xl mx-auto"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-16">
-            <motion.div variants={itemVariants as any} className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4">
-              SIMPLE PRICING
-            </motion.div>
-            <motion.h2 variants={itemVariants as any} className="text-5xl font-bold text-gray-900 mb-4">
-              Straightforward Prices, No Surprises
-            </motion.h2>
-            <motion.p variants={itemVariants as any} className="text-gray-600 text-lg max-w-2xl mx-auto">
-              Pick what fits your situation. Every plan includes a full review and EFILE submission — no hidden fees, ever.
-            </motion.p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-
-            {/* Basic */}
-            <motion.article
-              variants={itemVariants as any}
-              className="rounded-2xl p-8 bg-white border border-gray-200 shadow-lg"
-              whileHover={{ y: -8 }}
-            >
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">Basic Return</h3>
-              <p className="text-gray-600 mb-6">Perfect if your taxes are fairly simple</p>
-              <p className="text-4xl font-bold text-emerald-600 mb-2">$49<span className="text-lg text-gray-600">/year</span></p>
-              <p className="text-gray-500 text-sm mb-8">One flat fee — nothing extra</p>
-              <ul className="space-y-3 mb-8">
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" />
-                  Basic T4 income
-                </li>
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" />
-                  Standard deductions
-                </li>
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" />
-                  EFILE submission included
-                </li>
-              </ul>
-              <Link
-                href='#contact'
-              >
-                <button className="w-full py-3 border-2 border-emerald-500 text-emerald-600 font-semibold rounded-lg hover:bg-emerald-50 transition cursor-pointer">
-                  Get Started
-                </button>
-              </Link>
-              <p className="text-center text-gray-400 text-xs mt-3">No payment until we review your file</p>
-            </motion.article>
-
-            {/* Popular */}
-            <motion.article
-              variants={itemVariants as any}
-              className="rounded-2xl p-8 bg-gradient-to-br from-emerald-500 to-blue-500 shadow-xl relative md:scale-105"
-              whileHover={{ y: -8 }}
-            >
-              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-gray-900 px-4 py-1 rounded-full text-sm font-bold whitespace-nowrap">
-                Most Popular
-              </div>
-              <h3 className="text-2xl font-bold text-white mb-2">Full Return</h3>
-              <p className="text-emerald-100 mb-6">Best for most Albertans</p>
-              <p className="text-4xl font-bold text-white mb-2">
-                $199<span className="text-lg text-emerald-100">/year</span>
-              </p>
-              <p className="text-emerald-100 text-sm mb-8">Great value for complex returns</p>
-              <ul className="space-y-3 mb-8">
-                <li className="flex items-center gap-2 text-white">
-                  <CheckCircle className="w-5 h-5 text-white" />
-                  Multiple income sources
-                </li>
-                <li className="flex items-center gap-2 text-white">
-                  <CheckCircle className="w-5 h-5 text-white" />
-                  Investment income
-                </li>
-                <li className="flex items-center gap-2 text-white">
-                  <CheckCircle className="w-5 h-5 text-white" />
-                  Rental properties
-                </li>
-                <li className="flex items-center gap-2 text-white">
-                  <CheckCircle className="w-5 h-5 text-white" />
-                  Full deduction review
-                </li>
-              </ul>
-
-              <Link
-                href='#contact'
-              >
-                <button className="w-full py-3 bg-white text-emerald-600 font-semibold rounded-lg hover:bg-gray-100 transition cursor-pointer">
-                  Get Started
-                </button>
-              </Link>
-
-              <p className="text-center text-emerald-100 text-xs mt-3">No payment until we review your file</p>
-            </motion.article>
-
-            {/* Business */}
-            <motion.article
-              variants={itemVariants as any}
-              className="rounded-2xl p-8 bg-white border border-gray-200 shadow-lg"
-              whileHover={{ y: -8 }}
-            >
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">Business</h3>
-              <p className="text-gray-600 mb-6">For self-employed and small business owners</p>
-              <p className="text-4xl font-bold text-blue-600 mb-2">$399<span className="text-lg text-gray-600">/year</span></p>
-              <p className="text-gray-500 text-sm mb-8">Includes year-round support</p>
-              <ul className="space-y-3 mb-8">
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-blue-500" />
-                  Business income + expenses
-                </li>
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-blue-500" />
-                  GST/HST guidance
-                </li>
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-blue-500" />
-                  Quarterly planning calls
-                </li>
-                <li className="flex items-center gap-2 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-blue-500" />
-                  Year-round support
-                </li>
-              </ul>
-
-              <Link
-                href='#contact'
-              >
-                <button className="w-full py-3 border-2 border-blue-500 text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition cursor-pointer">
-                  Get Started
-                </button>
-              </Link>
-
-              <p className="text-center text-gray-400 text-xs mt-3">No payment until we review your file</p>
-            </motion.article>
-
-          </div>
-        </motion.div>
-      </section>
-
-      {/* FAQ Section */}
-      <section className="relative py-24 px-4 bg-gradient-to-b from-gray-50 to-white">
-        <motion.div
-          className="max-w-4xl mx-auto"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-16">
-            <motion.div variants={itemVariants as any} className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4">
-              FAQ
-            </motion.div>
-            <motion.h2 variants={itemVariants as any} className="text-5xl font-bold text-gray-900 mb-4">
-              Common Questions
-            </motion.h2>
-            <motion.p variants={itemVariants as any} className="text-gray-600 text-lg">
-              Can't find what you're looking for? Just reach out — we're happy to help.
-            </motion.p>
-          </div>
-
-          <motion.div
-            className="max-w-4xl mx-auto"
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-          >
-            <Accordion type="single" collapsible className="w-full">
-              {[
-                {
-                  q: "What documents do I need to send you?",
-                  a: "The basics are your T4 slips, any investment statements, and receipts for things you want to claim. We'll send you a simple checklist so you know exactly what to gather — no guessing."
-                },
-                {
-                  q: "Is my information kept private?",
-                  a: "Yes, completely. Your documents are stored securely and never shared with anyone outside our team. We follow all CRA privacy requirements and take your data seriously."
-                },
-                {
-                  q: "What if my taxes are complicated?",
-                  a: "That's totally fine — complicated returns are actually where we shine. Whether you have a side business, rental income, investments, or multiple jobs, we handle it all the time. Just send us what you have and we'll take it from there."
-                },
-                {
-                  q: "How long until I get my refund?",
-                  a: "Once we file your return, most CRA refunds land within 2 weeks. We'll keep you updated along the way so you're never left wondering what's happening."
-                },
-                {
-                  q: "What if CRA contacts me or audits me?",
-                  a: "Don't stress — CRA audits are rare, and if it ever happens we've got you covered at no extra charge. We keep your documents organized and on hand so we can respond quickly on your behalf."
-                },
-                {
-                  q: "Can I reach you outside of tax season?",
-                  a: "Absolutely. You can reach out anytime with questions after your return is filed. If you're on our Business plan, you also get quarterly check-in calls so you're never caught off guard."
-                },
-                {
-                  q: "I've never used a tax service before — is this easy?",
-                  a: "Really easy. You just upload your documents through our secure link, we review everything, and we let you know if we need anything else. Most clients are done on their end in under 10 minutes."
-                }
-              ].map((faq, idx) => (
-                <motion.div key={idx} variants={itemVariants as any} className="mb-4">
-                  <AccordionItem value={`faq-${idx}`} className="rounded-2xl border border-gray-200 bg-white hover:shadow-lg transition overflow-hidden">
-                    <AccordionTrigger className="p-6 text-left hover:bg-emerald-50 transition [&[data-state=open]>svg]:rotate-45 group">
-                      <h3 className="text-lg font-bold text-gray-900 text-left">{faq.q}</h3>
-                    </AccordionTrigger>
-                    <AccordionContent className="p-6 border-t border-gray-200 text-slate-900">
-                      {faq.a}
-                    </AccordionContent>
-                  </AccordionItem>
-                </motion.div>
-              ))}
-            </Accordion>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Limited Time Offer Section */}
-      <section className="relative py-24 px-4 bg-gradient-to-r from-emerald-600 to-blue-600">
-        <motion.div
-          className="max-w-4xl mx-auto text-center"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <motion.div variants={itemVariants as any} className="inline-block mb-6 px-4 py-2 rounded-full bg-white/20 border border-white/50">
-            <span className="text-white font-bold">🕐 Tax Season Offer</span>
-          </motion.div>
-
-          <motion.h2 variants={itemVariants as any} className="text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
-            20% off your first return — this tax season only
-          </motion.h2>
-
-          <motion.p variants={itemVariants as any} className="text-xl text-white/90 mb-4 max-w-2xl mx-auto">
-            We're offering 20% off for new clients this tax season. Spots are limited since we review every return personally — we'd rather do it right than rush through a hundred files.
-          </motion.p>
-
-          <motion.p variants={itemVariants as any} className="text-white/70 text-md mb-10 max-w-xl mx-auto">
-            You also get a free 15-minute consultation so we can make sure we're the right fit before you commit to anything.
-          </motion.p>
-
-          <motion.div variants={itemVariants as any} className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className="cursor-pointer px-10 py-4 bg-white text-emerald-600 font-bold rounded-lg hover:bg-gray-100 transition transform hover:scale-105">
-              Claim Your Discount
-            </button>
-            <Link
-              href='#contact'
-            >
-              <button className="cursor-pointer px-10 py-4 border-2 border-white text-white font-bold rounded-lg hover:bg-white/10 transition">
-                Book a Free Consultation
-              </button>
-            </Link>
-          </motion.div>
-
-          <motion.p variants={itemVariants as any} className="text-white/60 text-sm mt-8">
-            No pressure, no commitment. Just a quick chat to see how we can help.
-          </motion.p>
-        </motion.div>
-      </section>
-
-      {/* Contact + Footer Section */}
-      <section id="contact" className="relative py-24 px-4 bg-white border-t border-gray-200">
-        <motion.div
-          className="max-w-4xl mx-auto text-center"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="text-center mb-12">
-            <motion.div variants={itemVariants as any} className="text-emerald-600 uppercase text-sm font-bold tracking-widest mb-4">
-              CONTACT
-            </motion.div>
-            <motion.h2 variants={itemVariants as any} className="text-4xl font-bold text-gray-900 mb-4">
-              Ready to reach out?
-            </motion.h2>
-            <motion.p variants={itemVariants as any} className="text-gray-600 text-lg max-w-xl mx-auto">
-              Whether it's a question, or your ready for your paperwork to be done, reach out in any way that works for you.
-            </motion.p>
-          </div>
-
-          <motion.div variants={itemVariants as any} className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-            <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <p className="text-emerald-600 font-bold text-lg mb-1">📧 Email</p>
-              <p className="text-gray-700">inglewoodtax@gmail.com</p>
-              <p className="text-gray-400 text-sm mt-1">We reply within a few hours</p>
-            </div>
-            <div className="p-6 rounded-2xl bg-blue-50 border border-blue-200">
-              <p className="text-blue-600 font-bold text-lg mb-1">📞 Phone</p>
-              <p className="text-gray-700">+1 (780) 616-9824</p>
-              <p className="text-gray-400 text-sm mt-1">Open 7 days a week</p>
-            </div>
-            <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <p className="text-emerald-600 font-bold text-lg mb-1">📍 Location</p>
-              <p className="text-gray-700">Edmonton, Alberta</p>
-              <p className="text-gray-400 text-sm mt-1">Serving all of Alberta</p>
-            </div>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Footer */}
-      <footer className="py-8 px-4 text-center text-gray-600 text-sm border-t border-gray-200 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-4">
-            <span className="text-emerald-500">◆</span> Inglewood Tax
+        <FadeUp style={{ textAlign: 'center', marginBottom: 64 }}>
+          <Label>Pricing</Label>
+          <h2 style={{
+            fontSize: 'clamp(28px, 4vw, 50px)',
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: '-0.022em',
+          }}>
+            Our pilot offer won't last long.
+          </h2>
+          <p style={{ fontSize: 17, color: C.muted, marginTop: 16, maxWidth: 460, margin: '16px auto 0' }}>
+            5 spots. Massive savings. Helping small businesses get online without the headache.
           </p>
-          <p className="mb-4 text-gray-500">Edmonton, Alberta — Open 7 Days A Week</p>
-          <div className="flex flex-col sm:flex-row gap-6 justify-center text-xs text-gray-400 mb-4">
-            <a href="#" className="hover:text-emerald-600 transition">Privacy Policy</a>
-            <a href="#" className="hover:text-emerald-600 transition">Terms of Service</a>
-            <a href="#contact" className="hover:text-emerald-600 transition">Contact Us</a>
-          </div>
-          <p className="text-gray-400 text-xs">© 2026 Inglewood Tax. All rights reserved.</p>
-        </div>
-      </footer>
+        </FadeUp>
 
-      <CommonFooter />
-    </main>
-  );
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: 24,
+          alignItems: 'start',
+        }}>
+
+          {/* ── Regular card ── */}
+          <FadeUp delay={0.1}>
+            <div style={{
+              padding: '40px 36px',
+              borderRadius: 20,
+              background: '#fff',
+              border: `1px solid ${C.border}`,
+            }}>
+              <p style={{ fontSize: 12, fontWeight: 700, color: '#8892A4', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 10 }}>
+                Regular Price
+              </p>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 4 }}>
+                <span style={{ fontSize: 50, fontWeight: 800, color: '#A0AABF', textDecoration: 'line-through' }}>$100</span>
+                <span style={{ fontSize: 15, color: '#A0AABF' }}>/mo</span>
+              </div>
+              <p style={{ fontSize: 14, color: '#A0AABF', marginBottom: 32 }}>
+                Billed monthly for 12 months
+              </p>
+              {checkItems.regular.map(item => (
+                <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                  <CheckCircle2 size={16} color="#C8D0E0" />
+                  <span style={{ fontSize: 15, color: '#A0AABF' }}>{item}</span>
+                </div>
+              ))}
+            </div>
+          </FadeUp>
+
+          {/* ── Pilot card ── */}
+          <FadeUp delay={0.2}>
+            <div style={{
+              padding: '40px 36px',
+              borderRadius: 20,
+              background: grad.dark,
+              border: `1px solid rgba(93,214,60,0.3)`,
+              boxShadow: '0 24px 64px rgba(26,58,143,0.35)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}>
+              {/* Shine overlay */}
+              <div aria-hidden style={{
+                position: 'absolute', top: -80, right: -80,
+                width: 240, height: 240, borderRadius: '50%',
+                background: 'radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%)',
+                pointerEvents: 'none',
+              }} />
+
+              {/* Badge */}
+              <div style={{
+                position: 'absolute', top: 20, right: 20,
+                background: `linear-gradient(135deg, ${C.green}, ${C.teal})`,
+                color: '#fff',
+                padding: '4px 14px',
+                borderRadius: 100,
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}>
+                Pilot Offer
+              </div>
+
+              <p style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.5)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 10 }}>
+                Your Price Today
+              </p>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 4 }}>
+                <span style={{ fontSize: 58, fontWeight: 800, color: '#fff' }}>$50</span>
+                <span style={{ fontSize: 15, color: 'rgba(255,255,255,0.65)' }}>/mo</span>
+              </div>
+              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.65)', marginBottom: 8 }}>
+                Billed monthly for 12 months
+              </p>
+              <p style={{ fontSize: 13, color: C.green, fontWeight: 700, marginBottom: 32 }}>
+                Save $600 over the first year ↑
+              </p>
+
+              {checkItems.pilot.map(item => (
+                <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                  <CheckCircle2 size={16} color={C.green} />
+                  <span style={{ fontSize: 15, color: '#fff' }}>{item}</span>
+                </div>
+              ))}
+
+              <a
+                href={TYPEFORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  marginTop: 32,
+                  background: `linear-gradient(135deg, ${C.green}, ${C.teal})`,
+                  color: '#fff',
+                  padding: '15px 24px',
+                  borderRadius: 10,
+                  fontWeight: 700,
+                  fontSize: 15,
+                  textDecoration: 'none',
+                  transition: 'opacity 0.2s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
+                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+              >
+                Claim Your Spot <ArrowRight size={16} />
+              </a>
+            </div>
+          </FadeUp>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 4 — RISK REVERSAL
+───────────────────────────────────────────── */
+
+function RiskReversal() {
+  const pillars = [
+    { icon: Lock, label: 'No deposit required' },
+    { icon: Globe, label: 'Full site built first' },
+    { icon: MessageCircle, label: 'Changes until you\'re happy' },
+  ]
+
+  return (
+    <section style={{ padding: '96px 24px', background: '#fff' }}>
+      <div style={{ maxWidth: 800, margin: '0 auto', textAlign: 'center' }}>
+        <FadeUp>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 72, height: 72,
+            borderRadius: 20,
+            background: `linear-gradient(135deg, rgba(26,58,143,0.1), rgba(0,168,150,0.1))`,
+            marginBottom: 32,
+          }}>
+            <Shield size={32} color={C.navy} />
+          </div>
+
+          <h2 style={{
+            fontSize: 'clamp(28px, 4.5vw, 54px)',
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: '-0.022em',
+            lineHeight: 1.13,
+            marginBottom: 24,
+          }}>
+            We build first.{' '}
+            <span style={{
+              background: `linear-gradient(135deg, ${C.navy}, ${C.teal})`,
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+            }}>
+              You pay when you love it.
+            </span>
+          </h2>
+
+          <p style={{
+            fontSize: 18,
+            color: C.muted,
+            lineHeight: 1.72,
+            maxWidth: 580,
+            margin: '0 auto 48px',
+          }}>
+            We're confident enough in our work to build your entire site before you spend a dollar.
+            Review it. Request changes. Pay only when it's exactly what you wanted.
+            No deposits. No contracts. No risk.
+          </p>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: 20,
+            maxWidth: 600,
+            margin: '0 auto',
+          }}>
+            {pillars.map(({ icon: Icon, label }) => (
+              <div key={label} style={{
+                padding: '22px 16px',
+                borderRadius: 14,
+                background: grad.soft,
+                border: `1px solid ${C.border}`,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 10,
+              }}>
+                <Icon size={22} color={C.teal} />
+                <span style={{ fontSize: 14, fontWeight: 600, color: C.text, textAlign: 'center' }}>{label}</span>
+              </div>
+            ))}
+          </div>
+        </FadeUp>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 5 — HOW IT WORKS
+───────────────────────────────────────────── */
+
+function HowItWorks() {
+  return (
+    <section style={{ padding: '96px 24px', background: grad.soft }}>
+      <div style={{ maxWidth: 900, margin: '0 auto' }}>
+
+        <FadeUp style={{ textAlign: 'center', marginBottom: 64 }}>
+          <Label>How It Works</Label>
+          <h2 style={{
+            fontSize: 'clamp(28px, 4vw, 50px)',
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: '-0.022em',
+          }}>
+            Three steps. Zero stress.
+          </h2>
+        </FadeUp>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: 40,
+        }}>
+          {steps.map((step, i) => (
+            <FadeUp key={step.number} delay={i * 0.15} style={{ textAlign: 'center' }}>
+              <div style={{
+                width: 64, height: 64,
+                borderRadius: '50%',
+                background: grad.primary,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 20px',
+                boxShadow: '0 8px 28px rgba(26,58,143,0.28)',
+              }}>
+                <span style={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>{step.number}</span>
+              </div>
+              <h3 style={{ fontSize: 20, fontWeight: 700, color: C.text, marginBottom: 10 }}>
+                {step.title}
+              </h3>
+              <p style={{ fontSize: 15, color: C.subtle, lineHeight: 1.68 }}>
+                {step.body}
+              </p>
+            </FadeUp>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 6 — FAQ
+───────────────────────────────────────────── */
+
+function FAQItem({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ borderBottom: `1px solid rgba(26,58,143,0.08)` }}>
+      <button
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        style={{
+          width: '100%',
+          padding: '22px 0',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <span style={{ fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.45 }}>{q}</span>
+        <motion.div
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={{ duration: 0.25 }}
+          style={{ flexShrink: 0 }}
+        >
+          <ChevronDown size={20} color={C.teal} />
+        </motion.div>
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="answer"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            style={{ overflow: 'hidden' }}
+          >
+            <p style={{
+              fontSize: 15,
+              color: C.subtle,
+              lineHeight: 1.72,
+              paddingBottom: 22,
+            }}>
+              {a}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function FAQ() {
+  return (
+    <section style={{ padding: '96px 24px', background: '#fff' }}>
+      <div style={{ maxWidth: 720, margin: '0 auto' }}>
+
+        <FadeUp style={{ textAlign: 'center', marginBottom: 64 }}>
+          <Label>FAQ</Label>
+          <h2 style={{
+            fontSize: 'clamp(28px, 4vw, 50px)',
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: '-0.022em',
+          }}>
+            Questions? We have answers.
+          </h2>
+        </FadeUp>
+
+        <FadeUp delay={0.1}>
+          {faqs.map(faq => (
+            <FAQItem key={faq.q} {...faq} />
+          ))}
+        </FadeUp>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 7 — LIVESTREAM TEASER
+───────────────────────────────────────────── */
+
+function LivestreamTeaser() {
+  return (
+    <section style={{
+      padding: '96px 24px',
+      background: grad.dark,
+      position: 'relative',
+      overflow: 'hidden',
+    }}>
+      <DotGrid color="rgba(255,255,255" opacity={0.04} />
+
+      {/* Ambient glow */}
+      <div aria-hidden style={{
+        position: 'absolute', top: '50%', left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: 600, height: 600, borderRadius: '50%',
+        background: `radial-gradient(circle, rgba(0,168,150,0.15) 0%, transparent 70%)`,
+        pointerEvents: 'none',
+      }} />
+
+      <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        <FadeUp>
+          {/* Coming soon badge */}
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            background: 'rgba(93,214,60,0.14)',
+            border: '1px solid rgba(93,214,60,0.3)',
+            borderRadius: 100,
+            padding: '6px 16px',
+            marginBottom: 28,
+          }}>
+            <Play size={11} color={C.green} fill={C.green} />
+            <span style={{ fontSize: 12, fontWeight: 700, color: C.green, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              Coming Soon
+            </span>
+          </div>
+
+          <h2 style={{
+            fontSize: 'clamp(26px, 4vw, 46px)',
+            fontWeight: 800,
+            color: '#fff',
+            letterSpacing: '-0.02em',
+            lineHeight: 1.2,
+            marginBottom: 20,
+          }}>
+            Want to see us build a website from scratch?
+          </h2>
+
+          <p style={{
+            fontSize: 17,
+            color: 'rgba(255,255,255,0.68)',
+            lineHeight: 1.72,
+            marginBottom: 40,
+          }}>
+            We believe web design shouldn't be a black box.
+            We're launching a video series that shows the full build process — from blank page to live website — so you know exactly what goes into building something great.
+            No secrets. No jargon. Just the real work.
+          </p>
+
+          <div style={{
+            display: 'flex',
+            gap: 12,
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            marginBottom: 28,
+          }}>
+            {['YouTube', 'TikTok', 'Instagram'].map(platform => (
+              <div key={platform} style={{
+                padding: '8px 20px',
+                borderRadius: 8,
+                background: 'rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: 'rgba(255,255,255,0.75)',
+                fontSize: 13,
+                fontWeight: 600,
+              }}>
+                {platform}
+              </div>
+            ))}
+          </div>
+
+          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.38)' }}>
+            Follow us to be notified when the first video drops.
+          </p>
+        </FadeUp>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   SECTION 8 — FINAL CTA
+───────────────────────────────────────────── */
+
+function FinalCTA() {
+  return (
+    <section style={{ padding: '96px 24px', background: '#fff' }}>
+      <div style={{ maxWidth: 620, margin: '0 auto', textAlign: 'center' }}>
+        <FadeUp>
+          <SpotBadge />
+
+          <h2 style={{
+            fontSize: 'clamp(28px, 4.5vw, 54px)',
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: '-0.022em',
+            lineHeight: 1.13,
+            marginBottom: 20,
+          }}>
+            Ready for a site you'll actually be proud of?
+          </h2>
+
+          <p style={{
+            fontSize: 17,
+            color: C.muted,
+            lineHeight: 1.7,
+            marginBottom: 40,
+          }}>
+            It takes 2 minutes to apply. We'll be in touch within 1 business day.
+          </p>
+
+          <PrimaryBtn href={TYPEFORM_URL} large>
+            Apply for a Pilot Spot <ArrowRight size={20} />
+          </PrimaryBtn>
+
+          <p style={{ marginTop: 20, fontSize: 13, color: '#9AA3B5' }}>
+            No payment required to apply. No commitment until you love what we build.
+          </p>
+        </FadeUp>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   FOOTER
+───────────────────────────────────────────── */
+
+function Footer() {
+  return (
+    <footer style={{
+      padding: '28px 24px',
+      background: C.navyDark,
+      textAlign: 'center',
+    }}>
+      <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)' }}>
+        © {new Date().getFullYear()} EasyWebTech. All rights reserved.
+      </p>
+    </footer>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   PAGE EXPORT
+───────────────────────────────────────────── */
+
+export default function HomePage() {
+  return (
+    <>
+      <Navbar />
+      <main>
+        <Hero />
+        <WhatYouGet />
+        <Pricing />
+        <RiskReversal />
+        <HowItWorks />
+        <ConceptGallery />
+        <FinalCTA />
+        <LivestreamTeaser />
+        <FAQ />
+      </main>
+      <Footer />
+    </>
+  )
 }

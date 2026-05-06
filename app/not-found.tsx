@@ -1,85 +1,119 @@
-'use client'
-import { usePathname } from 'next/navigation'
-import Link from 'next/link'
-import { ArrowLeft, FileText, Clock, AlertTriangle } from 'lucide-react'
+'use client';
+
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { ArrowLeft, Home, Compass } from 'lucide-react';
+// Assuming your constants and components are in these paths
+import { C, grad } from '@/constants/theme'; 
+import PrimaryBtn from '@/components/PrimaryBtn'; 
+import DotGrid from '@/components/DotGrid';
 
 export default function NotFound() {
-    const pathname = usePathname()
+  return (
+    <section style={{
+      background: grad.hero,
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '0 24px',
+      position: 'relative',
+      overflow: 'hidden',
+    }}>
+      <DotGrid />
 
-    return (
-        <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-blue-50 to-white flex items-center justify-center px-6 py-12">
-            {/* Background glows - matching dashboard */}
-            <div className="pointer-events-none fixed -left-32 top-[-10rem] h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
-            <div className="pointer-events-none fixed -right-24 bottom-[-6rem] h-80 w-80 rounded-full bg-blue-500/10 blur-3xl" />
+      {/* Ambient orbs - matching your Hero design */}
+      {[
+        { top: -100, right: -100, size: 400, color: C.teal, opacity: 0.08 },
+        { bottom: -120, left: -100, size: 350, color: C.green, opacity: 0.07 },
+      ].map(({ top, right, bottom, left, size, color, opacity }, i) => (
+        <div key={i} aria-hidden style={{
+          position: 'absolute',
+          top, right, bottom, left,
+          width: size, height: size,
+          borderRadius: '50%',
+          background: `radial-gradient(circle, ${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')} 0%, transparent 70%)`,
+          pointerEvents: 'none',
+        }} />
+      ))}
 
-            <div className="w-full max-w-md">
-                {/* Brand Header - exact dashboard match */}
-                <div className="mb-8 flex flex-col items-center gap-3 text-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-400 to-blue-400 shadow-lg shadow-emerald-500/30">
-                        <FileText className="h-7 w-7 text-white" />
-                    </div>
-                    <div>
-                        <p className="text-sm font-semibold uppercase tracking-widest text-emerald-600">
-                            Inglewood Tax
-                        </p>
-                        <h1 className="mt-1 text-2xl font-bold text-gray-900">
-                            Page Not Found 🚧
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-600">
-                            Oops! Looks like we took a wrong turn on the tax forms. 📄
-                        </p>
-                    </div>
-                </div>
+      <div style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5 }}
+          style={{ 
+            display: 'inline-flex', 
+            padding: '12px', 
+            background: 'rgba(255,255,255,0.5)', 
+            borderRadius: '50%', 
+            marginBottom: 24,
+            border: `1px solid rgba(26,58,143,0.1)`
+          }}
+        >
+          <Compass size={40} color={C.teal} />
+        </motion.div>
 
-                {/* Main Card */}
-                <div className="rounded-3xl border border-emerald-100/50 bg-white/80 p-8 shadow-2xl shadow-emerald-500/10 backdrop-blur-sm">
-                    <div className="mb-6 flex items-center justify-center gap-3 text-emerald-600">
-                        <AlertTriangle className="h-8 w-8" />
-                        <span className="text-lg font-semibold text-gray-900">
-                            Lost Route {pathname}
-                        </span>
-                    </div>
+        <motion.h1
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            fontSize: 'clamp(80px, 15vw, 120px)',
+            fontWeight: 900,
+            lineHeight: 1,
+            color: C.navy,
+            margin: 0,
+            letterSpacing: '-0.05em',
+            opacity: 0.2
+          }}
+        >
+          404
+        </motion.h1>
 
-                    <div className="space-y-4 text-center">
-                        <div className="bg-gradient-to-r from-yellow-100 via-orange-100 to-pink-100 border-2 border-orange-200 rounded-2xl p-6">
-                            <p className="text-gray-700 font-medium">
-                                😅 Don't worry - happens to the best of us! Try the dashboard or upload docs instead.
-                            </p>
-                        </div>
+        <motion.h2
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            fontSize: 'clamp(24px, 4vw, 36px)',
+            fontWeight: 800,
+            color: C.text,
+            marginBottom: 16,
+            marginTop: -20,
+            letterSpacing: '-0.02em',
+          }}
+        >
+          Lost in the code?
+        </motion.h2>
 
-                        <div className="grid grid-cols-2 gap-3 pt-4">
-                            <Link
-                                href="/client/dashboard"
-                                className="group flex flex-col items-center p-4 rounded-xl border border-emerald-100 hover:border-emerald-200 hover:shadow-md transition-all bg-emerald-50 hover:bg-emerald-100"
-                            >
-                                <Clock className="h-6 w-6 text-emerald-600 mb-1 group-hover:scale-110 transition" />
-                                <span className="text-xs font-medium text-gray-700">Client Portal</span>
-                            </Link>
-                            <Link
-                                href="/admin/dashboard"
-                                className="group flex flex-col items-center p-4 rounded-xl border border-blue-100 hover:border-blue-200 hover:shadow-md transition-all bg-blue-50 hover:bg-blue-100"
-                            >
-                                <FileText className="h-6 w-6 text-blue-600 mb-1 group-hover:scale-110 transition" />
-                                <span className="text-xs font-medium text-gray-700">Admin Panel</span>
-                            </Link>
-                        </div>
-                    </div>
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            fontSize: '18px',
+            color: C.muted,
+            lineHeight: 1.6,
+            marginBottom: 40,
+          }}
+        >
+          The page you're looking for doesn't exist or has been moved. 
+          Let's get you back to building your vision.
+        </motion.p>
 
-                    <div className="mt-8 pt-6 border-t border-emerald-100">
-                        <Link
-                            href="/"
-                            className="inline-flex w-full items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 via-emerald-400 to-blue-500 text-white rounded-2xl font-semibold shadow-lg hover:shadow-emerald-400/30 hover:-translate-y-0.5 transition-all duration-300"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                            Back to Dashboard
-                        </Link>
-                    </div>
-                </div>
-
-                <p className="mt-8 text-center text-xs text-gray-500">
-                    Inglewood Tax Portal · Need help? 📞 780-xxx-xxxx
-                </p>
-            </div>
-        </div>
-    )
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.3 }}
+          style={{ display: 'flex', gap: 14, justifyContent: 'center' }}
+        >
+          <PrimaryBtn href="/" large>
+            <Home size={18} style={{ marginRight: 8 }} /> Return Home
+          </PrimaryBtn>
+        </motion.div>
+      </div>
+    </section>
+  );
 }
